@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bíblia Sagrada Digital</title>
+    <style>
+        :root { --p: #2c3e50; --a: #27ae60; }
+        body { font-family: 'Georgia', serif; margin: 0; background: #f4f4f4; color: #333; }
+        .screen { display: none; min-height: 100vh; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box; }
+        .active { display: flex; }
+
+        .t-rosa { --p: #d81b60; } .t-azul { --p: #2980b9; } .t-preto { --p: #1a1a1a; } .t-marrom { --p: #5d4037; }
+
+        #screen-capa { background: #1a1a1a; color: #d4af37; justify-content: center; border: 10px double #d4af37; cursor: pointer; text-align: center; }
+        .card { background: white; padding: 25px; border-radius: 15px; width: 100%; max-width: 400px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); border-top: 8px solid var(--p); }
+        select, .btn-apply { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; }
+        .btn-apply { background: var(--a); color: white; border: none; font-weight: bold; cursor: pointer; }
+
+        .font-ui { display: flex; gap: 10px; margin-bottom: 20px; }
+        .f-btn { flex: 1; border: 1px solid #ddd; padding: 10px; text-align: center; cursor: pointer; border-radius: 8px; background: #fff; transition: 0.2s; }
+        .f-active { background: var(--p); color: white; border-color: var(--p); }
+
+        #screen-read { background: white; }
+        #bible-content { max-width: 700px; width: 100%; margin-top: 20px; }
+        .verse-line { margin-bottom: 15px; line-height: 1.8; }
+        .v-num { font-weight: bold; color: var(--p); margin-right: 6px; font-size: 0.8em; vertical-align: super; }
+
+        /* Estilo da Explicação */
+        .explanation-box { background: #f9f9f9; border-left: 5px solid var(--p); padding: 15px; margin-bottom: 25px; font-style: italic; font-size: 0.9em; color: #555; }
+
+        .fab { position: fixed; bottom: 25px; right: 25px; width: 65px; height: 65px; background: var(--p); color: white; border-radius: 50%; border: none; font-size: 28px; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 100; }
+        .btn-back { position: fixed; top: 15px; left: 15px; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--p); z-index: 100; }
+
+        #modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 101; }
+        .m-content { background: white; width: 90%; max-width: 500px; border-radius: 20px; padding: 25px; max-height: 80vh; overflow-y: auto; }
+        .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 15px; }
+        .grid-caps { grid-template-columns: repeat(5, 1fr); }
+        .item-btn { padding: 12px; background: #f0f0f0; border-radius: 8px; cursor: pointer; text-align: center; font-size: 14px; }
+        .item-btn:hover { background: #e0e0e0; }
+        .book-full { grid-column: 1 / -1; text-align: left; background: #eee; font-weight: bold; }
+    </style>
+</head>
+<body class="t-preto">
+
+    <div id="screen-capa" class="screen active" onclick="showScreen('config')">
+        <h1 style="font-size: 3.5rem; margin: 0;">BÍBLIA SAGRADA</h1>
+        <p style="letter-spacing: 12px;">VIRTUAL</p>
+        <p style="margin-top: 60px; font-style: italic;">Toque para abrir</p>
+    </div>
+
+    <div id="screen-config" class="screen" style="justify-content: center;">
+        <div class="card">
+            <h2 style="margin-top: 0;">Ajustes de Leitura</h2>
+            
+            <label>Tradução:</label>
+            <select id="sel-trad">
+                <option value="almeida">Almeida</option>
+                <option value="nvi">NVI</option>
+                <option value="acf">ACF</option>
+                <option value="aa">Almeida Atualizada</option>
+                <option value="ntlh">NTLH</option>
+            </select>
+
+            <label>Cor do Modelo:</label>
+            <select id="sel-color" onchange="document.body.className = 't-'+this.value">
+                <option value="preto">Preto</option>
+                <option value="azul">Azul</option>
+                <option value="rosa">Rosa</option>
+                <option value="marrom">Marrom</option>
+            </select>
+
+            <label>Tamanho da Fonte:</label>
+            <div class="font-ui">
+                <div class="f-btn" onclick="updateF(this, 16)">A<br><small>Pequena</small></div>
+                <div class="f-btn f-active" onclick="updateF(this, 20)">A<br><small>Média</small></div>
+                <div class="f-btn" onclick="updateF(this, 28)">A<br><small>Grande</small></div>
+            </div>
+
+            <button class="btn-apply" onclick="initBible()">APLICAR</button>
+        </div>
+    </div>
+
+    <div id="screen-read" class="screen">
+        <button class="btn-back" onclick="showScreen('config')">←</button>
+        <h2 id="header-title" style="color: var(--p); margin-bottom: 5px;">João 1</h2>
+        <div id="bible-content"></div>
+        <button class="fab" onclick="openNav()">📖</button>
+    </div>
+
+    <div id="modal" onclick="this.style.display='none'">
+        <div class="m-content" onclick="event.stopPropagation()">
+            <h3 id="modal-title" style="margin-top: 0;">Selecione o Livro</h3>
+            <div id="modal-grid" class="grid-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSize = 20;
+        const bibleBooks = {
+            "Gênesis": 50, "Êxodo": 40, "Levítico": 27, "Números": 36, "Deuteronômio": 34, "Josué": 24, "Juízes": 21, "Rute": 4, "1 Samuel": 31, "2 Samuel": 24, "1 Reis": 22, "2 Reis": 25, "1 Crônicas": 29, "2 Crônicas": 36, "Esdras": 10, "Neemias": 13, "Ester": 10, "Jó": 42, "Salmos": 150, "Provérbios": 31, "Eclesiastes": 12, "Cantares": 8, "Isaías": 66, "Jeremias": 52, "Lamentações": 5, "Ezequiel": 48, "Daniel": 12, "Oseias": 14, "Joel": 3, "Amós": 9, "Obadias": 1, "Jonas": 4, "Miqueias": 7, "Naum": 3, "Habacuque": 3, "Sofonias": 3, "Ageu": 2, "Zacarias": 14, "Malaquias": 4,
+            "Mateus": 28, "Marcos": 16, "Lucas": 24, "João": 21, "Atos": 28, "Romanos": 16, "1 Coríntios": 16, "2 Coríntios": 13, "Gálatas": 6, "Efésios": 6, "Filipenses": 4, "Colossenses": 4, "1 Tessalonicenses": 5, "2 Tessalonicenses": 3, "1 Timóteo": 6, "2 Timóteo": 4, "Tito": 3, "Filemon": 1, "Hebreus": 13, "Tiago": 5, "1 Pedro": 5, "2 Pedro": 3, "1 João": 5, "2 João": 1, "3 João": 1, "Judas": 1, "Apocalipse": 22
+        };
+
+        const explanations = {
+            "Gênesis": "O livro das origens. Narra a criação do mundo, a queda do homem e a história dos patriarcas.",
+            "Salmos": "Uma coleção de cânticos e orações que expressam toda a gama de emoções humanas diante de Deus.",
+            "João": "Apresenta Jesus como o Verbo Divino que se fez carne, enfatizando sua divindade e o amor de Deus.",
+            "Apocalipse": "Revelações sobre o fim dos tempos e a vitória final de Cristo e sua Igreja.",
+            "default": "Este capítulo faz parte do plano divino revelado através das escrituras para edificação e ensino."
+        };
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + id).classList.add('active');
+        }
+
+        function updateF(el, size) {
+            document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('f-active'));
+            el.classList.add('f-active');
+            currentSize = size;
+        }
+
+        function initBible() {
+            document.getElementById('bible-content').style.fontSize = currentSize + 'px';
+            showScreen('read');
+            fetchVerses("João", 1);
+        }
+
+        async function fetchVerses(book, cap) {
+            const container = document.getElementById('bible-content');
+            const trad = document.getElementById('sel-trad').value;
+            container.innerHTML = "Carregando...";
+            document.getElementById('modal').style.display = 'none';
+
+            try {
+                const res = await fetch(`https://bible-api.com/${book}+${cap}?translation=${trad}`);
+                const data = await res.json();
+                
+                document.getElementById('header-title').innerText = data.reference;
+                
+                // Adiciona a Aba de Explicação no topo do conteúdo
+                let expText = explanations[book] || explanations["default"];
+                let html = `
+                    <div class="explanation-box">
+                        <strong>💡 Explicação:</strong> ${expText} (Capítulo ${cap})
+                    </div>
+                `;
+                
+                html += data.verses.map(v => `
+                    <div class="verse-line"><span class="v-num">${v.verse}</span>${v.text}</div>
+                `).join('');
+                
+                container.innerHTML = html;
+                window.scrollTo(0,0);
+            } catch (e) { container.innerHTML = "Erro ao carregar."; }
+        }
+
+        function openNav() {
+            const grid = document.getElementById('modal-grid');
+            grid.className = "grid-list"; 
+            document.getElementById('modal-title').innerText = "Escolha o Livro";
+            grid.innerHTML = Object.keys(bibleBooks).map(b => `<div class="item-btn book-full" onclick="openChapters('${b}')">${b}</div>`).join('');
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function openChapters(book) {
+            const grid = document.getElementById('modal-grid');
+            grid.className = "grid-list grid-caps";
+            document.getElementById('modal-title').innerText = book + ": Capítulos";
+            let html = "";
+            for(let i=1; i<=bibleBooks[book]; i++) html += `<div class="item-btn" onclick="fetchVerses('${book}', ${i})">${i}</div>`;
+            grid.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
